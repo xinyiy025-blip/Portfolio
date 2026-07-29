@@ -1,0 +1,7 @@
+name = "portfolio"
+main = "worker.js"
+compatibility_date = "2025-07-29"
+
+[[rules]]
+type = "Text"
+globs = ["**/*.html"]
