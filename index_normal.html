@@ -1,0 +1,635 @@
+<!doctype html>
+<html lang="en-US">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Number Guessing Game</title>
+
+  <style>
+    /* ===== CSS Variables & Theming ===== */
+    :root {
+      --bg: #f0f2f5;
+      --surface: #ffffff;
+      --text: #1a1a2e;
+      --text-secondary: #555;
+      --border: #d0d5dd;
+      --accent: #4f46e5;
+      --accent-hover: #4338ca;
+      --success: #16a34a;
+      --danger: #dc2626;
+      --warning: #f59e0b;
+      --progress-bg: #e5e7eb;
+      --shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+      --radius: 10px;
+      --transition: 0.25s ease;
+    }
+
+    /* Dark mode via system preference */
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f172a;
+        --surface: #1e293b;
+        --text: #e2e8f0;
+        --text-secondary: #94a3b8;
+        --border: #334155;
+        --accent: #818cf8;
+        --accent-hover: #6366f1;
+        --success: #22c55e;
+        --danger: #ef4444;
+        --warning: #fbbf24;
+        --progress-bg: #334155;
+        --shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
+      }
+    }
+
+    /* ===== Reset & Base ===== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      transition: background var(--transition), color var(--transition);
+    }
+
+    /* ===== Game Container ===== */
+    .game-container {
+      background: var(--surface);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 2rem 2rem 1.5rem;
+      max-width: 520px;
+      width: 100%;
+      transition: background var(--transition), box-shadow var(--transition);
+    }
+
+    h1 {
+      font-size: 1.6rem;
+      text-align: center;
+      margin-bottom: 0.35rem;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+      margin-bottom: 1.25rem;
+    }
+
+    /* ===== Difficulty Selector ===== */
+    .difficulty-row {
+      display: flex;
+      gap: 0.5rem;
+      justify-content: center;
+      margin-bottom: 1.25rem;
+      flex-wrap: wrap;
+    }
+
+    .difficulty-btn {
+      padding: 0.45rem 1rem;
+      border: 2px solid var(--border);
+      border-radius: 20px;
+      background: transparent;
+      color: var(--text);
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all var(--transition);
+      font-weight: 500;
+    }
+
+    .difficulty-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .difficulty-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    /* ===== Form ===== */
+    .form {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .guessField {
+      flex: 1;
+      min-width: 120px;
+      padding: 0.6rem 0.8rem;
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      font-size: 1rem;
+      background: var(--surface);
+      color: var(--text);
+      transition: border-color var(--transition);
+      -moz-appearance: textfield;
+    }
+
+    .guessField::-webkit-inner-spin-button,
+    .guessField::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+
+    .guessField:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+    }
+
+    .guessSubmit {
+      padding: 0.6rem 1.4rem;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius);
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background var(--transition), opacity var(--transition);
+    }
+
+    .guessSubmit:hover { background: var(--accent-hover); }
+    .guessSubmit:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* ===== Progress Bar ===== */
+    .progress-section {
+      margin-bottom: 1rem;
+    }
+
+    .progress-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      margin-bottom: 0.3rem;
+    }
+
+    .progress-bar {
+      height: 8px;
+      background: var(--progress-bg);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 100%;
+      border-radius: 4px;
+      transition: width 0.4s ease, background-color 0.4s ease;
+    }
+
+    .progress-fill.safe   { background: var(--success); }
+    .progress-fill.warn   { background: var(--warning); }
+    .progress-fill.danger { background: var(--danger); }
+
+    /* ===== Result Display ===== */
+    .resultParas {
+      min-height: 80px;
+      margin-bottom: 1rem;
+    }
+
+    .guesses {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      word-break: break-all;
+      min-height: 1.2em;
+      margin-bottom: 0.35rem;
+    }
+
+    .lastResult {
+      display: inline-block;
+      color: #fff;
+      padding: 0.25rem 0.75rem;
+      border-radius: 4px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      margin-bottom: 0.35rem;
+      transition: background-color var(--transition);
+    }
+
+    .lowOrHi {
+      font-size: 0.9rem;
+      min-height: 1.2em;
+    }
+
+    .hint-text {
+      display: inline-block;
+      margin-top: 0.3rem;
+      font-style: italic;
+      color: var(--accent);
+      font-size: 0.85rem;
+    }
+
+    .hint-text::before { content: '💡 '; }
+
+    .reveal-number {
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    /* ===== Stats Panel ===== */
+    .stats-panel {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.6rem;
+      padding: 0.8rem;
+      background: var(--bg);
+      border-radius: var(--radius);
+      margin-bottom: 1rem;
+      transition: background var(--transition);
+    }
+
+    .stat-item { text-align: center; }
+
+    .stat-value {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .stat-label {
+      font-size: 0.7rem;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    /* ===== Reset Button ===== */
+    .reset-btn {
+      display: block;
+      width: 100%;
+      padding: 0.65rem;
+      background: transparent;
+      border: 2px solid var(--accent);
+      color: var(--accent);
+      border-radius: var(--radius);
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all var(--transition);
+    }
+
+    .reset-btn:hover {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    /* ===== Responsive ===== */
+    @media (max-width: 480px) {
+      .game-container { padding: 1.25rem 1rem 1rem; }
+      h1 { font-size: 1.3rem; }
+      .stats-panel { grid-template-columns: repeat(2, 1fr); gap: 0.4rem; }
+      .difficulty-btn { padding: 0.35rem 0.7rem; font-size: 0.8rem; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="game-container">
+
+    <h1>🎯 Number Guessing Game</h1>
+    <p class="subtitle" id="rangeDisplay">Guess a number between <strong>1</strong> and <strong>100</strong> — you have <strong>7</strong> turns</p>
+
+    <!-- Difficulty selection -->
+    <div class="difficulty-row" id="difficultyRow">
+      <button class="difficulty-btn" data-diff="easy">Easy</button>
+      <button class="difficulty-btn active" data-diff="medium">Medium</button>
+      <button class="difficulty-btn" data-diff="hard">Hard</button>
+    </div>
+
+    <!-- Game form -->
+    <form class="form" id="gameForm">
+      <label for="guessField" style="display:none;">Enter a guess:</label>
+      <input type="number" id="guessField" class="guessField" min="1" max="100" placeholder="Your guess..." />
+      <input type="submit" value="Guess!" class="guessSubmit" id="guessSubmit" />
+    </form>
+
+    <!-- Progress bar -->
+    <div class="progress-section">
+      <div class="progress-label">
+        <span>Remaining attempts</span>
+        <span id="attemptsText">7 / 7</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill safe" id="progressFill" style="width:100%"></div>
+      </div>
+    </div>
+
+    <!-- Result messages -->
+    <div class="resultParas">
+      <p class="guesses" id="guesses"></p>
+      <p class="lastResult" id="lastResult"></p>
+      <p class="lowOrHi" id="lowOrHi"></p>
+      <p class="hint-text" id="hintText" style="display:none;"></p>
+    </div>
+
+    <!-- Stats panel -->
+    <div class="stats-panel" id="statsPanel">
+      <div class="stat-item">
+        <div class="stat-value" id="statWins">0</div>
+        <div class="stat-label">Wins</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-value" id="statLosses">0</div>
+        <div class="stat-label">Losses</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-value" id="statStreak">0</div>
+        <div class="stat-label">Current Streak</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-value" id="statBestStreak">0</div>
+        <div class="stat-label">Best Streak</div>
+      </div>
+    </div>
+
+    <!-- Reset button (hidden until game over) -->
+    <button class="reset-btn" id="resetButton" style="display:none;">🔄 Start New Game</button>
+
+  </div>
+
+  <script>
+    /* ================================================================
+     *  NUMBER GUESSING GAME  —  Enhanced version (Sonnet implementation)
+     * ================================================================ */
+
+    // ---------- DOM references ----------
+    const guessField     = document.getElementById('guessField');
+    const guessSubmit    = document.getElementById('guessSubmit');
+    const gameForm       = document.getElementById('gameForm');
+    const guessesPara    = document.getElementById('guesses');
+    const lastResult     = document.getElementById('lastResult');
+    const lowOrHi        = document.getElementById('lowOrHi');
+    const hintText       = document.getElementById('hintText');
+    const progressFill   = document.getElementById('progressFill');
+    const attemptsText   = document.getElementById('attemptsText');
+    const rangeDisplay   = document.getElementById('rangeDisplay');
+    const resetButton    = document.getElementById('resetButton');
+    const difficultyRow  = document.getElementById('difficultyRow');
+
+    // Stat display elements
+    const statWins       = document.getElementById('statWins');
+    const statLosses     = document.getElementById('statLosses');
+    const statStreak     = document.getElementById('statStreak');
+    const statBestStreak = document.getElementById('statBestStreak');
+
+    // ---------- Difficulty config ----------
+    const DIFFICULTIES = {
+      easy:   { name: 'Easy',   min: 1, max: 50,  turns: 10 },
+      medium: { name: 'Medium', min: 1, max: 100, turns: 7  },
+      hard:   { name: 'Hard',   min: 1, max: 200, turns: 5  },
+    };
+
+    // ---------- Game state ----------
+    let currentDifficulty = 'medium';
+    let randomNumber      = generateNumber(currentDifficulty);
+    let guessCount        = 1;
+    let maxTurns          = DIFFICULTIES[currentDifficulty].turns;
+    let gameActive        = true;
+
+    logSecret(); // debug helper
+
+    // ---------- Stats (localStorage) ----------
+    const STATS_KEY = 'numberGuessingStats';
+
+    /** Load stats from localStorage; return safe defaults if missing or corrupted */
+    function loadStats() {
+      try {
+        const raw = localStorage.getItem(STATS_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            wins:       Number(parsed.wins)       || 0,
+            losses:     Number(parsed.losses)     || 0,
+            streak:     Number(parsed.streak)     || 0,
+            bestStreak: Number(parsed.bestStreak) || 0,
+          };
+        }
+      } catch (_) { /* corrupted — use defaults */ }
+      return { wins: 0, losses: 0, streak: 0, bestStreak: 0 };
+    }
+
+    function saveStats(stats) {
+      localStorage.setItem(STATS_KEY, JSON.stringify(stats));
+    }
+
+    function renderStats(stats) {
+      statWins.textContent       = stats.wins;
+      statLosses.textContent     = stats.losses;
+      statStreak.textContent     = stats.streak;
+      statBestStreak.textContent = stats.bestStreak;
+    }
+
+    // ---------- Helpers ----------
+
+    function generateNumber(diff) {
+      const cfg = DIFFICULTIES[diff];
+      return Math.floor(Math.random() * (cfg.max - cfg.min + 1)) + cfg.min;
+    }
+
+    function logSecret() {
+      console.log(`[DEV] Secret: ${randomNumber} (${currentDifficulty})`);
+    }
+
+    /** Update UI elements that depend on the current difficulty */
+    function updateRangeDisplay() {
+      const cfg = DIFFICULTIES[currentDifficulty];
+      guessField.min   = cfg.min;
+      guessField.max   = cfg.max;
+      guessField.placeholder = `${cfg.min}–${cfg.max}`;
+      rangeDisplay.innerHTML =
+        `Guess a number between <strong>${cfg.min}</strong> and <strong>${cfg.max}</strong> — you have <strong>${cfg.turns}</strong> turns`;
+    }
+
+    /** Update progress bar based on remaining attempts */
+    function updateProgressBar() {
+      const remaining = maxTurns - guessCount + 1;
+      const pct = (remaining / maxTurns) * 100;
+      progressFill.style.width   = `${pct}%`;
+      attemptsText.textContent   = `${remaining} / ${maxTurns}`;
+
+      // Color stages: green > 50%, yellow 25–50%, red < 25%
+      progressFill.classList.remove('safe', 'warn', 'danger');
+      if (remaining > maxTurns * 0.5) {
+        progressFill.classList.add('safe');
+      } else if (remaining > maxTurns * 0.25) {
+        progressFill.classList.add('warn');
+      } else {
+        progressFill.classList.add('danger');
+      }
+    }
+
+    /** Show even/odd hint once the player has used half their turns */
+    function updateHint() {
+      const remaining = maxTurns - guessCount + 1;
+      const half = Math.floor(maxTurns / 2);
+      if (!gameActive || remaining > half) {
+        hintText.style.display = 'none';
+      } else {
+        hintText.style.display = 'block';
+        hintText.textContent = `Hint: The secret number is ${randomNumber % 2 === 0 ? 'even' : 'odd'}`;
+      }
+    }
+
+    /** Record a win — persist to localStorage */
+    function recordWin() {
+      const stats = loadStats();
+      stats.wins   += 1;
+      stats.streak += 1;
+      if (stats.streak > stats.bestStreak) stats.bestStreak = stats.streak;
+      saveStats(stats);
+      renderStats(stats);
+    }
+
+    /** Record a loss — persist to localStorage */
+    function recordLoss() {
+      const stats = loadStats();
+      stats.losses += 1;
+      stats.streak  = 0;
+      saveStats(stats);
+      renderStats(stats);
+    }
+
+    // ---------- Game flow ----------
+
+    function setGameOver(won) {
+      gameActive = false;
+      guessField.disabled  = true;
+      guessSubmit.disabled = true;
+      resetButton.style.display = 'block';
+      difficultyRow.style.pointerEvents = 'none';
+      difficultyRow.style.opacity = '0.5';
+      hintText.style.display = 'none';
+
+      // Reveal the secret number on loss
+      if (!won) {
+        lowOrHi.innerHTML += ` The number was <span class="reveal-number">${randomNumber}</span>.`;
+      }
+
+      won ? recordWin() : recordLoss();
+    }
+
+    function resetGame() {
+      guessCount        = 1;
+      gameActive        = true;
+      randomNumber      = generateNumber(currentDifficulty);
+      maxTurns          = DIFFICULTIES[currentDifficulty].turns;
+
+      guessesPara.textContent = '';
+      lastResult.textContent  = '';
+      lastResult.style.backgroundColor = 'transparent';
+      lowOrHi.textContent     = '';
+      hintText.style.display  = 'none';
+      guessField.disabled     = false;
+      guessSubmit.disabled    = false;
+      guessField.value        = '';
+      resetButton.style.display = 'none';
+      difficultyRow.style.pointerEvents = '';
+      difficultyRow.style.opacity = '';
+
+      updateProgressBar();
+      guessField.focus();
+      logSecret();
+    }
+
+    /** Switch difficulty and fully reset */
+    function setDifficulty(diff) {
+      if (diff === currentDifficulty) return;
+      currentDifficulty = diff;
+      maxTurns = DIFFICULTIES[diff].turns;
+
+      document.querySelectorAll('.difficulty-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.diff === diff);
+      });
+
+      updateRangeDisplay();
+      resetGame();
+    }
+
+    /** Validate guess against current difficulty range */
+    function validateGuess(val) {
+      const cfg = DIFFICULTIES[currentDifficulty];
+      if (!Number.isInteger(val) || val < cfg.min || val > cfg.max) {
+        return `Please enter a number between ${cfg.min} and ${cfg.max}!`;
+      }
+      return null; // valid
+    }
+
+    /** Main check-guess handler */
+    function checkGuess(e) {
+      e.preventDefault();
+      if (!gameActive) return resetGame();
+
+      const userGuess = Number(guessField.value);
+      const error = validateGuess(userGuess);
+
+      if (error) {
+        lowOrHi.textContent = error;
+        guessField.value = '';
+        guessField.focus();
+        return;
+      }
+
+      // Record guess in display
+      if (guessCount === 1) guessesPara.textContent = 'Previous guesses: ';
+      guessesPara.textContent += userGuess + ' ';
+
+      if (userGuess === randomNumber) {
+        // --- WIN ---
+        lastResult.textContent = '🎉 Congratulations! You got it right!';
+        lastResult.style.backgroundColor = 'var(--success)';
+        lowOrHi.textContent = '';
+        setGameOver(true);
+      } else if (guessCount >= maxTurns) {
+        // --- LOSE ---
+        lastResult.textContent = '💀 GAME OVER!';
+        lastResult.style.backgroundColor = 'var(--danger)';
+        lowOrHi.textContent = 'You ran out of turns!';
+        setGameOver(false);
+      } else {
+        // --- WRONG, continue ---
+        lastResult.textContent = '❌ Wrong!';
+        lastResult.style.backgroundColor = 'var(--danger)';
+        lowOrHi.textContent = userGuess < randomNumber
+          ? '📉 Last guess was too low!'
+          : '📈 Last guess was too high!';
+      }
+
+      guessCount++;
+      guessField.value = '';
+      guessField.focus();
+
+      updateProgressBar();
+      updateHint();
+    }
+
+    // ---------- Event listeners ----------
+    gameForm.addEventListener('submit', checkGuess);
+    resetButton.addEventListener('click', resetGame);
+
+    difficultyRow.addEventListener('click', (e) => {
+      const btn = e.target.closest('.difficulty-btn');
+      if (!btn || !gameActive) return;
+      setDifficulty(btn.dataset.diff);
+    });
+
+    // ---------- Init ----------
+    (function init() {
+      renderStats(loadStats());
+      updateRangeDisplay();
+      updateProgressBar();
+      guessField.focus();
+    })();
+  </script>
+</body>
+</html>
